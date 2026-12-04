@@ -8,6 +8,7 @@ type SeoMetadataInput = {
   url: string
   keywords?: string
   image?: string
+  type?: 'website' | 'article'
 }
 
 export function createSeoMetadata({
@@ -16,6 +17,7 @@ export function createSeoMetadata({
   url,
   keywords,
   image = socialShareImage,
+  type = 'website',
 }: SeoMetadataInput): Metadata {
   const siteName = 'DCintelix'
   const fullTitle = title.includes(siteName) ? title : `${title} | ${siteName}`
@@ -27,7 +29,7 @@ export function createSeoMetadata({
     ...(keywords ? { keywords } : {}),
     alternates: { canonical: url },
     openGraph: {
-      type: 'website',
+      type,
       title: fullTitle,
       description,
       url,

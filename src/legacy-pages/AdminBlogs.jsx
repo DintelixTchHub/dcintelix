@@ -5,10 +5,11 @@ import { useDispatch, useSelector } from 'react-redux'
 import { FiBookOpen, FiEdit, FiImage, FiMenu, FiPlus, FiTrash2, FiX } from 'react-icons/fi'
 import { useNavigate } from '@/lib/router-compat'
 import AdminSidebar from '../components/AdminSidebar'
+import BlogSocialShare from '../components/BlogSocialShare'
 import api from '../services/api'
 import { checkAuth, logout } from '../store/authSlice'
 
-const categories = ['Business', 'Technology', 'Mobile', 'Design']
+const categories = ['Technology', 'Business', 'Website', 'Mobile Application']
 const emptyForm = {
   title: '',
   excerpt: '',
@@ -16,6 +17,8 @@ const emptyForm = {
   author: '',
   category: 'Technology',
   status: 'DRAFT',
+  scheduledDate: '',
+  scheduledTime: '',
 }
 
 const formatDate = (date) => new Date(date).toLocaleDateString('en', {
@@ -26,9 +29,35 @@ const formatDate = (date) => new Date(date).toLocaleDateString('en', {
 
 const statusLabel = {
   DRAFT: 'Draft',
+  SCHEDULED: 'Scheduled',
   PUBLISHED: 'Published',
   ARCHIVED: 'Archived',
 }
+
+const scheduledFieldsFor = (date) => {
+  if (!date) return { scheduledDate: '', scheduledTime: '' }
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Kigali',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(date))
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
+  return {
+    scheduledDate: `${values.year}-${values.month}-${values.day}`,
+    scheduledTime: `${values.hour}:${values.minute}`,
+  }
+}
+
+const formatKigaliDateTime = (date) =>
+  `${new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Kigali',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(date))} CAT (UTC+2)`
 
 export default function AdminBlogs() {
   const dispatch = useDispatch()
@@ -47,6 +76,7 @@ export default function AdminBlogs() {
   const [selectedImage, setSelectedImage] = useState(null)
   const [imagePreview, setImagePreview] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [statusFilter, setStatusFilter] = useState('ALL')
 
   useEffect(() => {
     dispatch(checkAuth()).finally(() => setAuthCheckComplete(true))
@@ -119,6 +149,7 @@ export default function AdminBlogs() {
       author: blog.author,
       category: blog.category,
       status: blog.status,
+      ...scheduledFieldsFor(blog.scheduledAt),
     })
     setSelectedImage(null)
     setImagePreview(blog.image || '')
@@ -148,25 +179,40 @@ export default function AdminBlogs() {
 
   const saveBlog = async (event) => {
     event.preventDefault()
+    let scheduledAt = null
+    if (form.status === 'SCHEDULED') {
+      if (!form.scheduledDate || !form.scheduledTime) {
+        setSaveError('Choose both a scheduled publication date and time.')
+        return
+      }
+      const scheduledDate = new Date(`${form.scheduledDate}T${form.scheduledTime}:00+02:00`)
+      if (Number.isNaN(scheduledDate.getTime()) || scheduledDate.getTime() <= Date.now()) {
+        setSaveError('Choose a future date and time in Africa/Kigali.')
+        return
+      }
+      scheduledAt = scheduledDate.toISOString()
+    }
+
     setIsSaving(true)
     setSaveError('')
     setNotice('')
 
     const formData = new FormData()
-    formData.append('blogData', JSON.stringify(form))
+    const blogData = { ...form, scheduledAt }
+    delete blogData.scheduledDate
+    delete blogData.scheduledTime
+    formData.append('blogData', JSON.stringify(blogData))
     if (selectedImage) formData.append('imageFile', selectedImage)
 
     try {
-      let response
-      if (editingId) {
-        response = await api.patch(`/admin/blogs/${editingId}`, formData, {
+      const request = editingId
+        ? api.patch(`/admin/blogs/${editingId}`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         })
-      } else {
-        response = await api.post('/admin/blogs', formData, {
+        : api.post('/admin/blogs', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         })
-      }
+      const response = await request
       closeBlogForm()
       const refreshed = await reloadBlogs()
       setNotice(refreshed
@@ -204,6 +250,15 @@ export default function AdminBlogs() {
   }
 
   const readTime = Math.max(1, Math.ceil(form.content.trim().split(/\s+/).filter(Boolean).length / 200))
+  const visibleBlogs = statusFilter === 'ALL'
+    ? blogs
+    : blogs.filter((blog) => blog.status === statusFilter)
+  const statusFilters = [
+    { value: 'ALL', label: 'All', count: blogs.length },
+    { value: 'DRAFT', label: 'Draft', count: blogs.filter((blog) => blog.status === 'DRAFT').length },
+    { value: 'SCHEDULED', label: 'Scheduled', count: blogs.filter((blog) => blog.status === 'SCHEDULED').length },
+    { value: 'PUBLISHED', label: 'Published', count: blogs.filter((blog) => blog.status === 'PUBLISHED').length },
+  ]
 
   if (!authCheckComplete || authStatus === 'loading') {
     return (
@@ -255,6 +310,24 @@ export default function AdminBlogs() {
             </div>
           )}
 
+          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter blogs by status">
+            {statusFilters.map(({ value, label, count }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setStatusFilter(value)}
+                aria-pressed={statusFilter === value}
+                className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  statusFilter === value
+                    ? 'bg-[#0D6D63] text-white'
+                    : 'border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#0D6D63] hover:text-[#0D6D63]'
+                }`}
+              >
+                {label} <span className={statusFilter === value ? 'text-white/75' : 'text-[#94A3B8]'}>({count})</span>
+              </button>
+            ))}
+          </div>
+
           <section aria-label="Managed blogs" className="space-y-3">
             {isLoading ? (
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-sm text-[#64748B]">Loading blogs…</div>
@@ -267,7 +340,11 @@ export default function AdminBlogs() {
                   <FiPlus className="h-4 w-4" /> Write a blog
                 </button>
               </div>
-            ) : blogs.map((blog) => (
+            ) : visibleBlogs.length === 0 ? (
+              <div className="rounded-2xl border border-[#E2E8F0] bg-white px-6 py-10 text-center text-sm text-[#64748B]">
+                No {statusFilter.toLowerCase()} blogs yet.
+              </div>
+            ) : visibleBlogs.map((blog) => (
               <article key={blog.id} className="flex flex-col gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm sm:flex-row sm:items-center">
                 {blog.image ? (
                   <img src={blog.image} alt="" className="h-20 w-24 shrink-0 rounded-lg bg-[#F1F5F9] object-cover" />
@@ -278,11 +355,20 @@ export default function AdminBlogs() {
                   <div className="mb-1 flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wide text-[#0D6D63]">{blog.category}</span>
                     <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                      blog.status === 'PUBLISHED' ? 'bg-[#0D6D63]/10 text-[#0D6D63]' : blog.status === 'ARCHIVED' ? 'bg-[#F1F5F9] text-[#64748B]' : 'bg-amber-50 text-amber-700'
+                      blog.status === 'PUBLISHED'
+                        ? 'bg-[#0D6D63]/10 text-[#0D6D63]'
+                        : blog.status === 'SCHEDULED'
+                          ? 'bg-amber-50 text-amber-700'
+                          : 'bg-[#F1F5F9] text-[#64748B]'
                     }`}>{statusLabel[blog.status] || blog.status}</span>
                   </div>
                   <h3 className="truncate text-base font-semibold">{blog.title}</h3>
                   <p className="mt-1 line-clamp-2 text-sm text-[#64748B]">{blog.excerpt}</p>
+                  {blog.status === 'SCHEDULED' && blog.scheduledAt && (
+                    <p className="mt-2 text-xs font-medium text-amber-700">
+                      Publishes {formatKigaliDateTime(blog.scheduledAt)}
+                    </p>
+                  )}
                   <p className="mt-2 text-xs text-[#94A3B8]">
                     {blog.author} · {blog.readTime} min read · Updated {formatDate(blog.updatedAt)}
                   </p>
@@ -291,6 +377,9 @@ export default function AdminBlogs() {
                   <button type="button" onClick={() => openEditBlogForm(blog)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm font-medium text-[#0F172A] transition-colors hover:border-[#0D6D63] hover:text-[#0D6D63]">
                     <FiEdit className="h-4 w-4" /> Edit
                   </button>
+                  {blog.status === 'PUBLISHED' && (
+                    <BlogSocialShare blog={blog} admin />
+                  )}
                   <button type="button" onClick={() => removeBlog(blog)} className="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] p-2 text-[#64748B] transition-colors hover:border-red-200 hover:text-red-700" aria-label={`Delete ${blog.title}`}>
                     <FiTrash2 className="h-4 w-4" />
                   </button>
@@ -359,10 +448,41 @@ export default function AdminBlogs() {
                   <select name="status" value={form.status} onChange={updateForm} className="mt-1.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0D6D63] focus:ring-2 focus:ring-[#0D6D63]/15">
                     <option value="DRAFT">Save as draft</option>
                     <option value="PUBLISHED">Publish now</option>
+                    <option value="SCHEDULED">Schedule publication</option>
                     {editingId && <option value="ARCHIVED">Archive</option>}
                   </select>
-                  <span className="mt-1 block text-xs text-[#64748B]">Only published articles appear to website visitors.</span>
+                  <span className="mt-1 block text-xs text-[#64748B]">Drafts and scheduled articles remain private until published.</span>
                 </label>
+                {form.status === 'SCHEDULED' && (
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                    <p className="mb-3 text-sm font-semibold text-[#0F172A]">Schedule publication</p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block text-sm font-medium text-[#334155]">
+                        Publication date
+                        <input
+                          type="date"
+                          name="scheduledDate"
+                          value={form.scheduledDate}
+                          onChange={updateForm}
+                          required
+                          className="mt-1.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0D6D63] focus:ring-2 focus:ring-[#0D6D63]/15"
+                        />
+                      </label>
+                      <label className="block text-sm font-medium text-[#334155]">
+                        Publication time
+                        <input
+                          type="time"
+                          name="scheduledTime"
+                          value={form.scheduledTime}
+                          onChange={updateForm}
+                          required
+                          className="mt-1.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0D6D63] focus:ring-2 focus:ring-[#0D6D63]/15"
+                        />
+                      </label>
+                    </div>
+                    <p className="mt-2 text-xs text-[#64748B]">Times use Africa/Kigali (CAT, UTC+2).</p>
+                  </div>
+                )}
               </section>
 
               <div className="flex flex-col-reverse gap-3 border-t border-[#E2E8F0] pt-5 sm:flex-row sm:justify-end">
@@ -375,6 +495,7 @@ export default function AdminBlogs() {
           </div>
         </div>
       )}
+
     </div>
   )
 }

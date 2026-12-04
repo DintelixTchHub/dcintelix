@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from '@/lib/router-compat'
-import { motion } from 'framer-motion'
 import api from '../services/api'
 
 export default function BlogPreview() {
@@ -35,7 +34,7 @@ export default function BlogPreview() {
         {posts.length > 0 ? (
           <div className="grid md:grid-cols-3 gap-6">
             {posts.map((post) => (
-              <motion.article whileHover={{ translateY: -6 }} key={post.id} className="card-modern overflow-hidden">
+              <article key={post.id} className="card-modern overflow-hidden transition-transform hover:-translate-y-1">
                 {post.image ? (
                   <img src={post.image} alt="" className="h-40 w-full object-cover" />
                 ) : (
@@ -50,7 +49,7 @@ export default function BlogPreview() {
                     <Link to="/blogs" className="text-[#0D6D63] font-medium">Read</Link>
                   </div>
                 </div>
-              </motion.article>
+              </article>
             ))}
           </div>
         ) : (

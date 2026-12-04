@@ -14,11 +14,12 @@ import {
   FiUser,
 } from 'react-icons/fi'
 import { Card } from '../components/Button'
+import BlogSocialShare from '../components/BlogSocialShare'
 import SEO from '../components/SEO'
 import { subscribeNewsletter } from '../store/newsletterSlice'
 import api from '../services/api'
 
-const categories = ['All', 'Business', 'Technology', 'Mobile', 'Design']
+const categories = ['All', 'Technology', 'Business', 'Website', 'Mobile Application']
 
 const formattedDate = (date) => new Date(date).toLocaleDateString('en', {
   year: 'numeric',
@@ -26,10 +27,42 @@ const formattedDate = (date) => new Date(date).toLocaleDateString('en', {
   day: 'numeric',
 })
 
-export default function Blogs() {
+const articleStructuredData = (blog) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: blog.title,
+  description: blog.excerpt,
+  articleBody: blog.content,
+  datePublished: blog.publishedAt || blog.createdAt,
+  dateModified: blog.updatedAt,
+  author: { '@type': 'Person', name: blog.author },
+  publisher: { '@type': 'Organization', name: 'DCintelix' },
+  mainEntityOfPage: `https://www.dcintelix.rw/blogs?article=${encodeURIComponent(blog.slug)}`,
+  ...(blog.image && { image: blog.image }),
+})
+
+/**
+ * @typedef {Object} BlogRecord
+ * @property {string} id
+ * @property {string} title
+ * @property {string} slug
+ * @property {string} excerpt
+ * @property {string} content
+ * @property {string} author
+ * @property {string} category
+ * @property {number} readTime
+ * @property {string | null} image
+ * @property {string | null} publishedAt
+ * @property {string} createdAt
+ * @property {string} updatedAt
+ */
+
+/** @param {{ initialBlog?: BlogRecord | null }} props */
+export default function Blogs({ initialBlog = null }) {
+  const initialBlogSlug = initialBlog?.slug
   const [activeCategory, setActiveCategory] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedBlog, setSelectedBlog] = useState(null)
+  const [selectedBlog, setSelectedBlog] = useState(initialBlog)
   const [blogs, setBlogs] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -42,7 +75,14 @@ export default function Blogs() {
     api.get('/blogs')
       .then(({ data }) => {
         if (!Array.isArray(data?.data)) throw new Error('The blog response was not a list.')
-        if (active) setBlogs(data.data)
+        if (active) {
+          setBlogs(data.data)
+          const articleSlug = new URLSearchParams(window.location.search).get('article')
+          if (articleSlug && !initialBlogSlug) {
+            const requestedBlog = data.data.find((blog) => blog.slug === articleSlug)
+            if (requestedBlog) setSelectedBlog(requestedBlog)
+          }
+        }
       })
       .catch((error) => {
         console.error('Failed to load public blogs:', error)
@@ -57,7 +97,33 @@ export default function Blogs() {
     return () => {
       active = false
     }
-  }, [])
+  }, [initialBlogSlug])
+
+  useEffect(() => {
+    const handleHistoryChange = () => {
+      const articleSlug = new URLSearchParams(window.location.search).get('article')
+      if (!articleSlug) {
+        setSelectedBlog(null)
+        return
+      }
+
+      const matchingBlog = blogs.find((blog) => blog.slug === articleSlug)
+      if (matchingBlog) {
+        setSelectedBlog(matchingBlog)
+        return
+      }
+
+      api.get(`/blogs/${encodeURIComponent(articleSlug)}`)
+        .then(({ data }) => setSelectedBlog(data?.data || null))
+        .catch((error) => {
+          console.error('Failed to load linked blog article:', error)
+          setSelectedBlog(null)
+        })
+    }
+
+    window.addEventListener('popstate', handleHistoryChange)
+    return () => window.removeEventListener('popstate', handleHistoryChange)
+  }, [blogs])
 
   const query = searchQuery.trim().toLowerCase()
   const filteredBlogs = blogs.filter((blog) => {
@@ -67,19 +133,47 @@ export default function Blogs() {
   })
   const featuredBlog = filteredBlogs[0]
 
+  const openBlog = (blog) => {
+    setSelectedBlog(blog)
+    const articleUrl = new URL(window.location.href)
+    articleUrl.searchParams.set('article', blog.slug)
+    window.history.pushState({ article: blog.slug }, '', articleUrl)
+  }
+
+  const closeBlog = () => {
+    setSelectedBlog(null)
+    const articleUrl = new URL(window.location.href)
+    articleUrl.searchParams.delete('article')
+    window.history.replaceState(null, '', `${articleUrl.pathname}${articleUrl.search}${articleUrl.hash}`)
+  }
+
   const handleNewsletterSubmit = (event) => {
     event.preventDefault()
     if (newsletterEmail.trim()) dispatch(subscribeNewsletter(newsletterEmail.trim()))
   }
 
+  const seoUrl = selectedBlog
+    ? `https://www.dcintelix.rw/blogs?article=${encodeURIComponent(selectedBlog.slug)}`
+    : 'https://www.dcintelix.rw/blogs'
+
   return (
     <>
       <SEO
-        title="Web Development & Digital Business Insights | DCintelix"
-        description="Practical insights on web development, mobile apps, user experience, and digital growth from the DCintelix team."
+        title={selectedBlog ? `${selectedBlog.title} | DCintelix` : 'Web Development & Digital Business Insights | DCintelix'}
+        description={selectedBlog?.excerpt || 'Practical insights on web development, mobile apps, user experience, and digital growth from the DCintelix team.'}
         keywords="blog, articles, web development tips, digital marketing, business growth, technology insights"
-        url="https://www.dcintelix.rw/blogs"
+        image={selectedBlog?.image || '/dcintelix-team.png'}
+        url={seoUrl}
+        type={selectedBlog ? 'article' : 'website'}
       />
+      {selectedBlog && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(articleStructuredData(selectedBlog)).replace(/</g, '\\u003c'),
+          }}
+        />
+      )}
       <div className="pt-16">
         <section className="bg-gradient-to-b from-[#F8FAFC] to-white py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -131,7 +225,7 @@ export default function Blogs() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <button
                 type="button"
-                onClick={() => setSelectedBlog(featuredBlog)}
+                onClick={() => openBlog(featuredBlog)}
                 className="group relative w-full overflow-hidden rounded-2xl bg-[#0D6D63] text-left"
               >
                 {featuredBlog.image && (
@@ -183,7 +277,7 @@ export default function Blogs() {
                       <p className="text-sm text-[#64748B] mb-4 flex-1 line-clamp-3">{blog.excerpt}</p>
                       <button
                         type="button"
-                        onClick={() => setSelectedBlog(blog)}
+                        onClick={() => openBlog(blog)}
                         className="inline-flex items-center gap-2 text-[#0D6D63] font-medium text-sm hover:gap-3 transition-all"
                       >
                         Read More <FiArrowRight className="w-4 h-4" />
@@ -204,11 +298,11 @@ export default function Blogs() {
 
         {selectedBlog && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <button type="button" className="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-sm" onClick={() => setSelectedBlog(null)} aria-label="Close article" />
+            <button type="button" className="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-sm" onClick={closeBlog} aria-label="Close article" />
             <article role="dialog" aria-modal="true" aria-labelledby="selected-blog-title" className="relative bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
               <button
                 type="button"
-                onClick={() => setSelectedBlog(null)}
+                onClick={closeBlog}
                 className="absolute top-4 right-4 p-2 bg-white/90 rounded-lg text-[#475569] hover:bg-[#F1F5F9] transition-colors z-10"
                 aria-label="Close article"
               >
@@ -227,9 +321,12 @@ export default function Blogs() {
                 </div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#0D6D63]">{selectedBlog.category}</p>
                 <h2 id="selected-blog-title" className="text-2xl font-bold text-[#0F172A] mb-4">{selectedBlog.title}</h2>
+                <div className="mb-6">
+                  <BlogSocialShare blog={selectedBlog} />
+                </div>
                 <p className="whitespace-pre-line leading-7 text-[#475569]">{selectedBlog.content}</p>
                 <div className="mt-8 pt-6 border-t border-[#E2E8F0]">
-                  <Link to="/contact" onClick={() => setSelectedBlog(null)} className="inline-flex items-center gap-2 px-6 py-3 bg-[#0D6D63] text-white font-medium rounded-lg hover:bg-[#0b5c53] transition-colors">
+                  <Link to="/contact" onClick={closeBlog} className="inline-flex items-center gap-2 px-6 py-3 bg-[#0D6D63] text-white font-medium rounded-lg hover:bg-[#0b5c53] transition-colors">
                     Get in Touch <FiArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
