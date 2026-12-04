@@ -128,6 +128,10 @@ export default function RootLayout({
         <Script id="google-analytics" strategy="afterInteractive">
           {`window.dataLayer = window.dataLayer || []; function gtag(){window.dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-TRT0S53R78');`}
         </Script>
+        <Script
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-5KD522LR"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   )
