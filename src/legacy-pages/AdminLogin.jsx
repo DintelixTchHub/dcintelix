@@ -13,7 +13,6 @@ export default function AdminLogin() {
   const { status, error, isAuthenticated } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    // Verify authentication with backend using cookie on page load
     dispatch(checkAuth());
   }, [dispatch]);
 

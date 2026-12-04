@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5003/';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5003/api/v1/';
 
 const api = axios.create({
   baseURL: API_URL,
@@ -32,7 +32,8 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       const currentPath = window.location.pathname;
-      const isAdminRoute = currentPath.startsWith('/admin/dashboard');
+      const isAuthPage = currentPath === '/admin/login' || currentPath === '/admin/register';
+      const isAdminRoute = currentPath.startsWith('/admin/') && !isAuthPage;
       
       if (isAdminRoute) {
         localStorage.removeItem('adminToken');

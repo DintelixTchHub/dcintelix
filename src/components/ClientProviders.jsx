@@ -10,6 +10,15 @@ function AuthBootstrap() {
   const dispatch = useDispatch()
 
   useEffect(() => {
+    const pathname = window.location.pathname
+    const pageChecksAuth = [
+      '/admin/login',
+      '/admin/register',
+      '/admin/dashboard',
+      '/admin/projects',
+    ].includes(pathname)
+
+    if (pageChecksAuth || !localStorage.getItem('adminToken')) return
     dispatch(checkAuth())
   }, [dispatch])
 

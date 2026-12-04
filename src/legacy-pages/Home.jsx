@@ -7,6 +7,7 @@ import { Link } from '@/lib/router-compat'
 import { FiArrowRight, FiCheck, FiCode, FiGlobe, FiSmartphone, FiShoppingCart, FiLayers, FiShield, FiTrendingUp, FiClock, FiUser, FiBox, FiImage, FiDatabase, FiServer, FiSettings, FiTarget, FiMonitor, FiPhone, FiSend, FiLoader, FiMessageSquare } from 'react-icons/fi'
 import { Card, SectionHeading } from '../components/Button'
 import SEO from '../components/SEO'
+import api from '../services/api'
 const Partnerships = lazy(() => import('../components/Partnerships'))
 import { submitContact, resetSubmitStatus, updateFormData, resetFormData } from '../store/contactSlice'
 import { fetchApprovedTestimonials } from '../store/testimonialsSlice'
@@ -83,33 +84,6 @@ const features = [
     description: 'We shape each project around your goals, your team, and the challenges you need to solve.',
   },
 ]
-
-const featuredProjects = [
- {
-    id: 1,
-    title: 'TraumaHelp Rwanda Platform',
-    category: 'Web Applications',
-    description: 'A secure platform for therapists and patients to communicate, book appointments, and share documents.',
-    image: 'https://thr.org.rw/assets/logo-tD9r3Hdz.png',
-  },
-  {
-    id: 2,
-    title: 'Moor Logo Design',
-    category: 'Logo Design',
-    description: 'A modern logo for Moor, built around clear typography and a simple visual style.',
-    image: 'https://res.cloudinary.com/dxjodwemx/image/upload/v1789963004/moor_logo.png',
-  },
-   {
-    id: 3,
-    title: 'Moor Hall Branding Package',
-    category: 'Logo Design',
-    description: 'A visual identity for Moor Hall, including a logo, color palette, and brand guidelines.',
-    image: 'https://res.cloudinary.com/dxjodwemx/image/upload/v1789962998/Moor_Hall_Branding.png',
-  },
-]
-
-// Normalize any embedded data-URI images to use the local `ecuruzaImage` asset
-featuredProjects.forEach(p => { if (typeof p.image === 'string' && p.image.startsWith('data:')) p.image = ecuruzaImage; });
 
 const fallbackTestimonials = [
   {
@@ -196,10 +170,31 @@ function AnimatedCounter({ end, suffix = '', duration = 2000 }) {
 export default function Home() {
   const dispatch = useDispatch()
   const { items: approvedTestimonials, status: testimonialsStatus } = useSelector((state) => state.testimonials)
+  const [featuredProjects, setFeaturedProjects] = useState([])
+  const [featuredProjectError, setFeaturedProjectError] = useState('')
 
   useEffect(() => {
     dispatch(fetchApprovedTestimonials())
   }, [dispatch])
+
+  useEffect(() => {
+    let isCurrent = true
+    api.get('/projects/featured')
+      .then(({ data }) => {
+        if (!Array.isArray(data?.data)) {
+          throw new Error('The featured projects response was not a list.')
+        }
+        if (isCurrent) setFeaturedProjects(data.data)
+      })
+      .catch((error) => {
+        console.error('Failed to load featured projects:', error)
+        if (isCurrent) setFeaturedProjectError('Featured projects are temporarily unavailable.')
+      })
+
+    return () => {
+      isCurrent = false
+    }
+  }, [])
 
   const visibleApprovedTestimonials = Array.isArray(approvedTestimonials)
     ? approvedTestimonials.filter((item) => {
@@ -703,7 +698,7 @@ export default function Home() {
                       {project.title}
                     </h3>
                     <p className="text-xs text-[#64748B] mb-3 line-clamp-2">
-                      {project.description}
+                      {project.shortDescription || project.description}
                     </p>
                     
                     <Link
@@ -718,12 +713,17 @@ export default function Home() {
               </FadeIn>
             ))}
           </div>
+          {featuredProjectError && (
+            <p role="status" className="mt-4 text-center text-sm text-[#64748B]">{featuredProjectError}</p>
+          )}
         </div>
       </section>
 
-      <Suspense fallback={<div className="py-8" />}>
-        <CaseStudies projects={featuredProjects} />
-      </Suspense>
+      {featuredProjects.length > 0 && (
+        <Suspense fallback={<div className="py-8" />}>
+          <CaseStudies projects={featuredProjects} />
+        </Suspense>
+      )}
 
       {/* Founder Section */}
       <section className="py-12 md:py-16 lg:py-20 bg-white">

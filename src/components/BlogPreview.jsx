@@ -1,14 +1,28 @@
-﻿import React from 'react'
+'use client'
+
+import { useEffect, useState } from 'react'
 import { Link } from '@/lib/router-compat'
 import { motion } from 'framer-motion'
-
-const samplePosts = [
-  { id: 1, title: 'AI for SMEs in Rwanda: Practical Steps', category: 'AI', excerpt: 'How small and medium businesses can adopt AI to automate operations and increase revenue.', date: 'Mar 2, 2026' },
-  { id: 2, title: 'Digital Transformation Roadmap', category: 'Transformation', excerpt: 'A step-by-step roadmap to digitally transform legacy processes and scale.', date: 'Feb 14, 2026' },
-  { id: 3, title: 'Securing Your Platform: Essentials', category: 'Security', excerpt: 'Practical cybersecurity measures for startups and NGOs.', date: 'Jan 28, 2026' },
-]
+import api from '../services/api'
 
 export default function BlogPreview() {
+  const [posts, setPosts] = useState([])
+
+  useEffect(() => {
+    let active = true
+    api.get('/blogs')
+      .then(({ data }) => {
+        if (active && Array.isArray(data?.data)) setPosts(data.data.slice(0, 3))
+      })
+      .catch((error) => {
+        console.error('Failed to load homepage blog posts:', error)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
   return (
     <section className="py-12 md:py-16 lg:py-20 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -18,19 +32,30 @@ export default function BlogPreview() {
           <p className="text-sm text-[#475569] max-w-2xl mx-auto mt-3">Ideas and practical advice on websites, software, mobile apps, and growing a business online.</p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {samplePosts.map((post) => (
-            <motion.article whileHover={{ translateY: -6 }} key={post.id} className="card-modern p-5">
-              <div className="text-xs text-[#0D6D63] font-medium uppercase tracking-wider mb-2">{post.category}</div>
-              <h3 className="text-sm md:text-base font-semibold mb-2">{post.title}</h3>
-              <p className="text-xs text-[#64748B] mb-4">{post.excerpt}</p>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#475569]">{post.date}</span>
-                <Link to="/blogs" className="text-[#0D6D63] font-medium">Read</Link>
-              </div>
-            </motion.article>
-          ))}
-        </div>
+        {posts.length > 0 ? (
+          <div className="grid md:grid-cols-3 gap-6">
+            {posts.map((post) => (
+              <motion.article whileHover={{ translateY: -6 }} key={post.id} className="card-modern overflow-hidden">
+                {post.image ? (
+                  <img src={post.image} alt="" className="h-40 w-full object-cover" />
+                ) : (
+                  <div className="h-40 bg-gradient-to-br from-[#0D6D63]/10 to-[#0F172A]/10" />
+                )}
+                <div className="p-5">
+                  <div className="text-xs text-[#0D6D63] font-medium uppercase tracking-wider mb-2">{post.category}</div>
+                  <h3 className="text-sm md:text-base font-semibold mb-2 line-clamp-2">{post.title}</h3>
+                  <p className="text-xs text-[#64748B] mb-4 line-clamp-3">{post.excerpt}</p>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#475569]">{new Date(post.publishedAt || post.createdAt).toLocaleDateString()}</span>
+                    <Link to="/blogs" className="text-[#0D6D63] font-medium">Read</Link>
+                  </div>
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        ) : (
+          <p className="text-center text-sm text-[#64748B]">New insights from our team are coming soon.</p>
+        )}
       </div>
     </section>
   )

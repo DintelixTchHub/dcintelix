@@ -1,4 +1,3 @@
-﻿import React from 'react'
 import { Link } from '@/lib/router-compat'
 import { motion } from 'framer-motion'
 
@@ -25,7 +24,7 @@ export default function CaseStudies({ projects = [] }) {
                 <div className="p-4">
                   <div className="text-xs text-[#0D6D63] font-medium uppercase tracking-wider mb-1">{p.category}</div>
                   <h3 className="text-sm md:text-base font-semibold text-[#0F172A] mb-2">{p.title}</h3>
-                  <p className="text-xs text-[#64748B] mb-3 line-clamp-3">{p.description}</p>
+                  <p className="text-xs text-[#64748B] mb-3 line-clamp-3">{p.shortDescription || p.description}</p>
                   <Link to="/projects" className="inline-flex items-center gap-2 text-sm font-medium text-[#0D6D63]">Explore the project</Link>
                 </div>
               </div>

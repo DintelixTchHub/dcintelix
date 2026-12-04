@@ -1,7 +1,9 @@
 import {
   FiBriefcase,
+  FiBookOpen,
   FiCheckCircle,
   FiLogOut,
+  FiLayers,
   FiMail,
   FiMessageSquare,
   FiUser,
@@ -12,6 +14,8 @@ const navigationItems = [
   { id: 'newsletter', label: 'Newsletter', icon: FiMail },
   { id: 'testimonials', label: 'Testimonials', icon: FiUser },
   { id: 'jobs', label: 'Jobs', icon: FiBriefcase },
+  { id: 'projects', label: 'Projects & case studies', icon: FiLayers },
+  { id: 'blogs', label: 'Blogs', icon: FiBookOpen },
   { id: 'applications', label: 'Applications', icon: FiCheckCircle },
 ]
 

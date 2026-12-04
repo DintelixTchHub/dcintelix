@@ -145,6 +145,14 @@ export default function AdminDashboard() {
   };
 
   const handleTabChange = (tab) => {
+    if (tab === 'projects') {
+      navigate('/admin/projects');
+      return;
+    }
+    if (tab === 'blogs') {
+      navigate('/admin/blogs');
+      return;
+    }
     setActiveTab(tab);
     loadTabData(tab);
   };

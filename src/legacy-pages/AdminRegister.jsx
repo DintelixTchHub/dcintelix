@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, Link } from '@/lib/router-compat';
 import { FiMail, FiLock, FiUser, FiUserPlus, FiLoader } from 'react-icons/fi';
-import { register, clearError } from '../store/authSlice';
+import { register, clearError, checkAuth } from '../store/authSlice';
 
 export default function AdminRegister() {
   const [name, setName] = useState('');
@@ -14,6 +14,10 @@ export default function AdminRegister() {
   const navigate = useNavigate();
   
   const { status, error, isAuthenticated } = useSelector((state) => state.auth);
+
+  useEffect(() => {
+    dispatch(checkAuth());
+  }, [dispatch]);
 
   useEffect(() => {
     if (isAuthenticated) {
