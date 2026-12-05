@@ -31,6 +31,7 @@ import {
 } from '../store/careersSlice';
 import { logout, checkAuth } from '../store/authSlice';
 import AdminSidebar from '../components/AdminSidebar';
+import BlogViewsChart from '../components/BlogViewsChart';
 
 export default function AdminDashboard() {
   const dispatch = useDispatch();
@@ -708,6 +709,8 @@ export default function AdminDashboard() {
               </div>
             ))}
           </div>
+
+          {activeTab === 'contacts' && <BlogViewsChart />}
 
           <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden">
             {activeTab === 'contacts' ? (

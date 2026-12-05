@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from '@/lib/router-compat'
+import { FiEye } from 'react-icons/fi'
+import { formatRelativeTime } from '../lib/blog-date'
 import api from '../services/api'
 
 export default function BlogPreview() {
@@ -45,7 +47,12 @@ export default function BlogPreview() {
                   <h3 className="text-sm md:text-base font-semibold mb-2 line-clamp-2">{post.title}</h3>
                   <p className="text-xs text-[#64748B] mb-4 line-clamp-3">{post.excerpt}</p>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#475569]">{new Date(post.publishedAt || post.createdAt).toLocaleDateString()}</span>
+                    <span className="text-[#475569]" title={new Date(post.publishedAt || post.createdAt).toLocaleString()}>
+                      {formatRelativeTime(post.publishedAt || post.createdAt)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#64748B]" aria-label={`${post.views || 0} views`}>
+                      <FiEye className="h-3.5 w-3.5" />{post.views || 0}
+                    </span>
                     <Link to="/blogs" className="text-[#0D6D63] font-medium">Read</Link>
                   </div>
                 </div>

@@ -24,6 +24,7 @@ type BlogRecord = {
   author: string
   category: string
   readTime: number
+  views: number
   image: string | null
   publishedAt: string | null
   createdAt: string

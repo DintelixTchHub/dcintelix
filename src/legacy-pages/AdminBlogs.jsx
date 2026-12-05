@@ -370,7 +370,7 @@ export default function AdminBlogs() {
                     </p>
                   )}
                   <p className="mt-2 text-xs text-[#94A3B8]">
-                    {blog.author} · {blog.readTime} min read · Updated {formatDate(blog.updatedAt)}
+                    {blog.author} · {blog.readTime} min read · {blog.views || 0} views · Updated {formatDate(blog.updatedAt)}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">

@@ -8,6 +8,7 @@ import {
   FiCalendar,
   FiCheck,
   FiClock,
+  FiEye,
   FiLoader,
   FiSearch,
   FiSend,
@@ -17,6 +18,7 @@ import { Card } from '../components/Button'
 import BlogSocialShare from '../components/BlogSocialShare'
 import SEO from '../components/SEO'
 import { subscribeNewsletter } from '../store/newsletterSlice'
+import { formatRelativeTime } from '../lib/blog-date'
 import api from '../services/api'
 
 const categories = ['All', 'Technology', 'Business', 'Website', 'Mobile Application']
@@ -51,6 +53,7 @@ const articleStructuredData = (blog) => ({
  * @property {string} author
  * @property {string} category
  * @property {number} readTime
+ * @property {number} views
  * @property {string | null} image
  * @property {string | null} publishedAt
  * @property {string} createdAt
@@ -98,6 +101,26 @@ export default function Blogs({ initialBlog = null }) {
       active = false
     }
   }, [initialBlogSlug])
+
+  useEffect(() => {
+    const slug = selectedBlog?.slug
+    if (!slug) return
+
+    api.post(`/blogs/${encodeURIComponent(slug)}/view`)
+      .then(({ data }) => {
+        const views = data?.data?.views
+        if (!Number.isInteger(views)) throw new Error('The blog view response was invalid.')
+        setBlogs((current) => current.map((blog) => (
+          blog.slug === slug ? { ...blog, views } : blog
+        )))
+        setSelectedBlog((current) => (
+          current?.slug === slug ? { ...current, views } : current
+        ))
+      })
+      .catch((error) => {
+        console.error('Failed to record blog view:', error)
+      })
+  }, [selectedBlog?.slug])
 
   useEffect(() => {
     const handleHistoryChange = () => {
@@ -237,8 +260,14 @@ export default function Blogs({ initialBlog = null }) {
                     <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">{featuredBlog.title}</h2>
                     <p className="text-white/80 mb-6 max-w-xl">{featuredBlog.excerpt}</p>
                     <div className="flex flex-wrap items-center gap-6 text-white/80 text-sm">
-                      <span className="flex items-center gap-2"><FiCalendar className="w-4 h-4" />{formattedDate(featuredBlog.publishedAt || featuredBlog.createdAt)}</span>
+                      <span className="flex items-center gap-2">
+                        <FiCalendar className="w-4 h-4" />
+                        <time dateTime={featuredBlog.publishedAt || featuredBlog.createdAt} title={formattedDate(featuredBlog.publishedAt || featuredBlog.createdAt)}>
+                          {formatRelativeTime(featuredBlog.publishedAt || featuredBlog.createdAt)}
+                        </time>
+                      </span>
                       <span className="flex items-center gap-2"><FiClock className="w-4 h-4" />{featuredBlog.readTime} min read</span>
+                      <span className="flex items-center gap-2" aria-label={`${featuredBlog.views || 0} views`}><FiEye className="w-4 h-4" />{featuredBlog.views || 0} views</span>
                     </div>
                   </div>
                   <FiArrowRight className="hidden md:block w-8 h-8 text-white transition-transform group-hover:translate-x-1" />
@@ -269,8 +298,14 @@ export default function Blogs({ initialBlog = null }) {
                     )}
                     <div className="p-6 flex-1 flex flex-col">
                       <div className="flex items-center gap-4 text-xs text-[#64748B] mb-3">
-                        <span className="flex items-center gap-1"><FiCalendar className="w-3.5 h-3.5" />{formattedDate(blog.publishedAt || blog.createdAt)}</span>
+                        <span className="flex items-center gap-1">
+                          <FiCalendar className="w-3.5 h-3.5" />
+                          <time dateTime={blog.publishedAt || blog.createdAt} title={formattedDate(blog.publishedAt || blog.createdAt)}>
+                            {formatRelativeTime(blog.publishedAt || blog.createdAt)}
+                          </time>
+                        </span>
                         <span className="flex items-center gap-1"><FiClock className="w-3.5 h-3.5" />{blog.readTime} min</span>
+                        <span className="flex items-center gap-1" aria-label={`${blog.views || 0} views`}><FiEye className="w-3.5 h-3.5" />{blog.views || 0}</span>
                       </div>
                       <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#0D6D63]">{blog.category}</p>
                       <h3 className="text-lg font-semibold text-[#0F172A] mb-2 line-clamp-2">{blog.title}</h3>
@@ -315,8 +350,14 @@ export default function Blogs({ initialBlog = null }) {
               )}
               <div className="p-6 sm:p-8">
                 <div className="flex flex-wrap items-center gap-4 text-sm text-[#64748B] mb-4">
-                  <span className="flex items-center gap-2"><FiCalendar className="w-4 h-4" />{formattedDate(selectedBlog.publishedAt || selectedBlog.createdAt)}</span>
+                  <span className="flex items-center gap-2">
+                    <FiCalendar className="w-4 h-4" />
+                    <time dateTime={selectedBlog.publishedAt || selectedBlog.createdAt} title={formattedDate(selectedBlog.publishedAt || selectedBlog.createdAt)}>
+                      {formatRelativeTime(selectedBlog.publishedAt || selectedBlog.createdAt)}
+                    </time>
+                  </span>
                   <span className="flex items-center gap-2"><FiClock className="w-4 h-4" />{selectedBlog.readTime} min read</span>
+                  <span className="flex items-center gap-2" aria-label={`${selectedBlog.views || 0} views`}><FiEye className="w-4 h-4" />{selectedBlog.views || 0} views</span>
                   <span className="flex items-center gap-2"><FiUser className="w-4 h-4" />{selectedBlog.author}</span>
                 </div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#0D6D63]">{selectedBlog.category}</p>
