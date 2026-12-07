@@ -6,6 +6,7 @@ import { FiArrowRight, FiLayers, FiGlobe, FiSmartphone, FiShoppingBag, FiGrid, F
 import { Card, SectionHeading } from '../components/Button'
 import api from '../services/api'
 import SEO from '../components/SEO'
+import { createProjectUrl } from '@/lib/project-url'
 
 const categories = [
   { name: 'All', icon: FiGrid },
@@ -48,7 +49,6 @@ function FadeIn({ children, delay = 0, className = '' }) {
 
 export default function Projects() {
   const [activeCategory, setActiveCategory] = useState('All')
-  const [selectedProject, setSelectedProject] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [managedProjects, setManagedProjects] = useState([])
   const [isLoadingProjects, setIsLoadingProjects] = useState(true)
@@ -250,13 +250,13 @@ export default function Projects() {
 
                         {/* Actions: View + External Link */}
                         <div className="mt-auto flex items-center gap-4">
-                          <button
-                            onClick={() => setSelectedProject(project)}
+                          <Link
+                            href={createProjectUrl(project)}
                             className="inline-flex items-center gap-2 text-[#0D6D63] font-medium text-sm hover:gap-3 transition-all"
                           >
-                            {project.comingSoon ? 'Learn More' : 'View Details'}
+                            {project.comingSoon ? 'Learn More' : 'More Details'}
                             <FiArrowRight className="w-4 h-4" />
-                          </button>
+                          </Link>
 
                           {typeof project.siteURL === 'string' && (
                             <a
@@ -301,108 +301,6 @@ export default function Projects() {
           )}
         </div>
       </section>
-
-      {/* Project Detail Modal */}
-      {selectedProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div 
-            className="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-sm"
-            onClick={() => setSelectedProject(null)}
-          ></div>
-          <div className="relative bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            {/* Close Button */}
-            <button
-              onClick={() => setSelectedProject(null)}
-              className="absolute top-4 right-4 p-2 bg-[#F1F5F9] rounded-lg text-[#475569] hover:bg-[#E2E8F0] transition-colors z-10"
-            >
-              <FiX className="w-5 h-5" />
-            </button>
-            
-            {/* Modal Content */}
-            <div className="h-64 bg-gradient-to-br from-[#0D6D63]/20 to-[#0D6D63]/20 rounded-t-2xl flex items-center justify-center overflow-hidden relative">
-              {selectedProject.comingSoon ? (
-                <div className="absolute inset-0 bg-gradient-to-br from-[#0D6D63]/30 to-[#0D6D63]/30 flex flex-col items-center justify-center">
-                  <span className="text-4xl font-bold text-white/90 mb-2">{selectedProject.title}</span>
-                  <span className="px-4 py-1.5 bg-white/20 backdrop-blur-sm text-white text-sm font-medium rounded-full">
-                    Coming Soon
-                  </span>
-                </div>
-              ) : typeof selectedProject.image === 'string' ? (
-                !selectedProject.image || selectedProject.image === 'karykelly' ? (
-                  <FiLayers className="w-20 h-20 text-[#0D6D63]/30" />
-                ) : (
-                  <img
-                    src={selectedProject.image}
-                    alt={selectedProject.title}
-                    className="w-full h-full object-cover"
-                  />
-                )
-              ) : (
-                <img 
-                  src={selectedProject.image} 
-                  alt={selectedProject.title} 
-                  className="w-full h-full object-cover"
-                />
-              )}
-            </div>
-            
-            <div className="p-8">
-              <div className="text-xs text-[#0D6D63] font-medium uppercase tracking-wider mb-2">
-                {selectedProject.category}
-              </div>
-              <h3 className="text-2xl font-bold text-[#0F172A] mb-4">
-                {selectedProject.title}
-              </h3>
-              <p className="text-[#475569] mb-6 leading-relaxed">
-                {selectedProject.detailedDescription}
-              </p>
-
-              {(selectedProject.challenge || selectedProject.solution || selectedProject.results) && (
-                <div className="mb-7 space-y-4 rounded-xl bg-[#F8FAFC] p-5">
-                  {selectedProject.challenge && (
-                    <div>
-                      <h4 className="mb-1 text-sm font-semibold text-[#0D6D63]">The challenge</h4>
-                      <p className="text-sm leading-relaxed text-[#475569]">{selectedProject.challenge}</p>
-                    </div>
-                  )}
-                  {selectedProject.solution && (
-                    <div>
-                      <h4 className="mb-1 text-sm font-semibold text-[#0D6D63]">Our approach</h4>
-                      <p className="text-sm leading-relaxed text-[#475569]">{selectedProject.solution}</p>
-                    </div>
-                  )}
-                  {selectedProject.results && (
-                    <div>
-                      <h4 className="mb-1 text-sm font-semibold text-[#0D6D63]">The outcome</h4>
-                      <p className="text-sm leading-relaxed text-[#475569]">{selectedProject.results}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-              
-              <div className="flex flex-wrap gap-2 mb-8">
-                {selectedProject.tags.map((tag, tagIndex) => (
-                  <span
-                    key={tagIndex}
-                    className="px-3 py-1.5 bg-[#F1F5F9] text-[#475569] text-sm rounded-lg"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              
-              <Link
-                to="/contact"
-                onClick={() => setSelectedProject(null)}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-[#0D6D63] text-white font-medium rounded-lg hover:bg-[#0D6D63] transition-colors"
-              >
-                {selectedProject.comingSoon ? 'Stay Tuned' : 'Start Similar Project'}
-                <FiArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* CTA Section */}
       <section className="py-20 lg:py-28 bg-gradient-to-br from-[#0D6D63] to-[#0D6D63]">

@@ -1,5 +1,6 @@
 
 import type { MetadataRoute } from 'next'
+import { createProjectUrl } from '@/lib/project-url'
 
 export const revalidate = 300
 
@@ -60,22 +61,10 @@ type Blog = {
 type Project = {
   id: string | number
   title: string
+  status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' | null
   publishedAt?: string | null
   updatedAt?: string | null
   createdAt?: string | null
-}
-
-/**
- * Generate a clean, SEO-friendly slug from a project title.
- */
-function generateSlug(title: string): string {
-  return title
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
 }
 
 /**
@@ -173,6 +162,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const projectEntries = projects
     .filter(
       (project) =>
+        project.status === 'PUBLISHED' &&
         project.id !== undefined &&
         project.id !== null &&
         String(project.id).trim().length > 0 &&
@@ -180,11 +170,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         project.title.trim().length > 0
     )
     .map((project) => {
-      const slug = generateSlug(project.title)
-      const uniqueId = encodeURIComponent(String(project.id))
-
       return {
-        url: `${SITE_URL}/projects/${slug}-${uniqueId}`,
+        url: `${SITE_URL}${createProjectUrl(project)}`,
         lastModified: getValidDate(
           project.updatedAt,
           project.publishedAt,
